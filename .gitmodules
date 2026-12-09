@@ -1,0 +1,3 @@
+[submodule "kinetix/third_party/kinetix"]
+	path = kinetix/third_party/kinetix
+	url = https://github.com/FlairOx/Kinetix.git

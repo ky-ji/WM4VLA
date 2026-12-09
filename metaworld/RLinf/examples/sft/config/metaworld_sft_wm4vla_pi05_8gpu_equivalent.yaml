@@ -1,0 +1,186 @@
+defaults:
+  - model/pi0_5@actor.model
+  - training_backend/fsdp@actor.fsdp_config
+  - _self_
+  - override hydra/job_logging: stdout
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+
+cluster:
+  num_nodes: 1
+  component_placement:
+    # The sample-equivalent run uses all eight local A100s.
+    actor,env,rollout: ${oc.env:WM4VLA_ACTOR_PLACEMENT,0-7}
+
+runner:
+  task_type: sft
+  logger:
+    log_path: ${oc.env:WM4VLA_RUN_DIR}
+    project_name: rlinf
+    experiment_name: ${oc.env:WM4VLA_EXPERIMENT_NAME,metaworld_sft_wm4vla_pi05_8gpu_equivalent_v1}
+    logger_backends: ["tensorboard"]
+
+  # SFTRunner performs exactly one optimizer update per iteration. This field
+  # Doubling the world size/global batch halves the updates, preserving exactly
+  # 960,000 sample presentations from the paper's 4x8x30,000 contract.
+  optimizer_steps: 15000
+  val_check_interval: -1
+  save_interval: 250
+  checkpoint_policy:
+    schema_version: 1
+    contract: wm4vla-pi05-sft-sample-equivalent-8gpu-v1
+    experiment_status: sample_equivalent_8gpu
+    paper_registry_eligible: false
+    # Every 250 updates is the same 16,000-sample checkpoint cadence as 500
+    # updates at global batch 32. Only the final step gathers full_weights.pt.
+    keep_last_resume: 2
+    full_weights_steps: [15000]
+    paper_eval_step: null
+    atomic_directory_commit: true
+    fsync_before_commit: true
+
+data:
+  # Local LeRobot cache root. The pi05_metaworld dataconfig uses repo_id
+  # "lerobot/metaworld_mt50".
+  train_data_paths: ${oc.env:WM4VLA_LEROBOT_HOME}
+
+algorithm:
+  adv_type: gae
+
+actor:
+  group_name: "ActorGroup"
+  training_backend: "fsdp"
+  micro_batch_size: 8
+  global_batch_size: 64
+  seed: ${oc.env:WM4VLA_SEED,42}
+
+  # Override the default values in model/pi0_5
+  model:
+    precision: null
+    model_path: ${oc.env:WM4VLA_BASE_POLICY_PATH}
+    num_action_chunks: 5
+    action_dim: 4
+    add_value_head: False
+    is_lora: False
+    openpi:
+      config_name: "pi05_metaworld"
+      detach_critic_input: True
+      num_images_in_input: 1
+      train_expert_only: False
+    wm4vla_train:
+      enabled: true
+      canonical_mode: true
+      experiment_status: sample_equivalent_8gpu
+      training_code_git_commit: ${oc.env:WM4VLA_TRAINING_CODE_GIT_COMMIT}
+      sample_equivalence_contract:
+        reference_world_size: 4
+        reference_per_device_batch: 8
+        reference_optimizer_steps: 30000
+        reference_sample_presentations: 960000
+        world_size: 8
+        per_device_batch: 8
+        optimizer_steps: 15000
+        sample_presentations: 960000
+      # In manifest mode each record's delay is authoritative. There is no
+      # single fixed-delay fallback in the canonical data path.
+      history_frames: ${oc.decode:${oc.env:WM4VLA_HISTORY_FRAMES,8}}
+      allow_real_history_frames: true
+      dataset_path: ${oc.env:WM4VLA_DATASET_PATH}
+      wm_image_root: ${oc.env:WM4VLA_OFFLINE_IMAGE_ROOT}
+      manifest_path: ${oc.env:WM4VLA_OFFLINE_MANIFEST}
+      manifest_index_path: ${oc.env:WM4VLA_OFFLINE_MANIFEST_INDEX}
+      manifest_index_sha256: ${oc.env:WM4VLA_OFFLINE_MANIFEST_INDEX_SHA256}
+      wm_image_pattern: "episode_{episode_index:06d}/frame_{frame_index:06d}.png"
+      image_key: "observation.image"
+      fallback_to_real_for_missing: false
+
+      # Exact resume currently requires single-process OpenPI loading. RLinf
+      # checkpoints each rank's sampler position and Python/NumPy/Torch/CUDA RNG.
+      strict_data_resume: true
+      openpi_num_workers: 0
+      expected_world_size: 8
+      expected_gradient_accumulation: 1
+
+      # The main process validates every image once. Worker ranks then verify
+      # manifest completeness/existence and fail lazily on corrupt decode.
+      preflight_validate_images: true
+      validate_images_on_init: false
+      require_clean_git: true
+
+      expected_generation:
+        # Defaults reproduce the robustness protocol; set both to 8 for the
+        # AAAI fixed-D=8 alignment run.
+        delay_min: ${oc.decode:${oc.env:WM4VLA_DELAY_MIN,5}}
+        delay_max: ${oc.decode:${oc.env:WM4VLA_DELAY_MAX,8}}
+        history_frames: ${oc.decode:${oc.env:WM4VLA_HISTORY_FRAMES,8}}
+        wm_internal_image_size: 256
+        seed: ${oc.decode:${oc.env:WM4VLA_OFFLINE_SEED,42}}
+      expected_provenance:
+        domain: metaworld
+        dataset_id: lerobot/metaworld_mt50
+        dataset_revision: ${oc.env:WM4VLA_DATASET_REVISION}
+        dataset_snapshot_sha256: ${oc.env:WM4VLA_DATASET_SHA256}
+        code_git_commit: ${oc.env:WM4VLA_CODE_GIT_COMMIT}
+        lightvae_checkpoint_sha256: ${oc.env:WM4VLA_LIGHTVAE_SHA256}
+        teacher_checkpoint_sha256: ${oc.env:WM4VLA_TEACHER_SHA256}
+        dmd2_checkpoint_sha256: ${oc.env:WM4VLA_DMD2_SHA256}
+        dreamdojo_cr1_embedding_sha256: ${oc.env:WM4VLA_DREAMDOJO_CR1_SHA256,''}
+      base_policy_checkpoint_sha256: ${oc.env:WM4VLA_BASE_POLICY_SHA256}
+      precision_contract:
+        source: pinned_metaworld_sft_pi05_step30000_native_parameter_dtypes
+        checkpoint_file: actor/model_state_dict/full_weights.pt
+        checkpoint_sha256: d6c2e90d2ec5aaba0675935e8597778442c183e578a444f0eb7bc7e7262e4a42
+        tensor_count: 813
+        dtype_inventory:
+          BF16: {tensors: 691, elements: 4023684208}
+          F32: {tensors: 122, elements: 119720608}
+        model_precision: null
+        fsdp_mixed_precision:
+          param_dtype: null
+          reduce_dtype: null
+          buffer_dtype: null
+        amp_autocast_enabled: false
+        grad_scaler_enabled: false
+        cuda_matmul_tf32: false
+        cudnn_tf32: false
+      numerics_contract:
+        deterministic_algorithms: true
+        deterministic_algorithms_warn_only: false
+        cudnn_benchmark: false
+        cudnn_deterministic: true
+        cublas_workspace_config: ":4096:8"
+
+  optim:
+    lr: 2.5e-5
+    value_lr: 1.55e-4
+    adam_beta1: 0.9
+    adam_beta2: 0.95
+    adam_eps: 1.0e-08
+    weight_decay: 1.0e-10
+    clip_grad: 1.0
+    # 500x64 = 1000x32 warmup samples.
+    lr_warmup_steps: 500
+    total_training_steps: 15000
+    lr_scheduler: "cosine"
+    num_cycles: 0.5
+    min_lr: 2.5e-6
+
+  # Override the default values in training_backend/fsdp
+  fsdp_config:
+    strategy: "fsdp"
+    sharding_strategy: "full_shard"
+    use_orig_params: False
+    gradient_checkpointing: False # for openpi, gradient checkpointing is not supported, please do not change this value
+    mixed_precision:
+      param_dtype: ${actor.model.precision}
+      reduce_dtype: ${actor.model.precision}
+      buffer_dtype: ${actor.model.precision}
+
+reward:
+  use_reward_model: False
+
+critic:
+  use_critic_model: False

@@ -1,0 +1,29 @@
+defaults:
+  - metaworld_sft_wm4vla_pi05
+  - _self_
+
+# This configuration is a sealed execution/resume diagnostic.  It can never be
+# selected as a paper checkpoint or entered in the paper-results registry.
+runner:
+  optimizer_steps: 100
+  probe_stop_after_updates: 20
+  save_interval: 20
+  checkpoint_policy:
+    schema_version: 1
+    contract: wm4vla-pi05-sft-engineering-probe-v1
+    experiment_status: non_paper_engineering_probe
+    paper_registry_eligible: false
+    keep_last_resume: 2
+    full_weights_steps: [100]
+    paper_eval_step: null
+    atomic_directory_commit: true
+    fsync_before_commit: true
+
+actor:
+  model:
+    wm4vla_train:
+      experiment_status: non_paper_engineering_probe
+  optim:
+    # The trajectory target is always 100.  Step 20 is only a clean execution
+    # stop, so resume continues the same 100-update cosine schedule.
+    total_training_steps: 100

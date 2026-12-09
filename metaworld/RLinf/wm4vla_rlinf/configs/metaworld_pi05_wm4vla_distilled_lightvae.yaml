@@ -1,0 +1,192 @@
+defaults:
+  - env/metaworld_50@env.train
+  - env/metaworld_50@env.eval
+  - model/pi0_5@actor.model
+  - training_backend/fsdp@actor.fsdp_config
+  - weight_syncer/patch_syncer@weight_syncer
+  - override hydra/job_logging: stdout
+  - _self_
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+  searchpath:
+    - file://${oc.env:EMBODIED_PATH}/config/
+
+cluster:
+  num_nodes: 1
+  component_placement:
+    actor,env,rollout: 4-5
+
+runner:
+  task_type: embodied
+  logger:
+    log_path: "../results"
+    project_name: rlinf
+    experiment_name: "metaworld_pi05_wm4vla_distilled_lightvae_eval"
+    logger_backends: ["tensorboard"]
+  max_epochs: 1
+  max_steps: -1
+  only_eval: True
+  val_check_interval: -1
+  save_interval: 50
+  resume_dir: null
+  ckpt_path: null
+
+wm4vla:
+  inference_delay: ${oc.env:INFERENCE_DELAY,1}
+  replan_steps: ${actor.model.num_action_chunks}
+  seed: ${oc.env:WM_SEED,0}
+  delay_schedule:
+    kind: ${oc.env:WM_DELAY_SCHEDULE,fixed}
+    delay: ${wm4vla.inference_delay}
+    seed: ${wm4vla.seed}
+  world_model:
+    class_path: wm4vla_rlinf.adapters.metaworld_distilled_lightvae.MetaWorldDistilledLightVAEWorldModel
+    init_kwargs:
+      checkpoint_path: ${oc.env:WM_CHECKPOINT_PATH}
+      experiment_name: ${oc.env:WM_EXPERIMENT_NAME,dmd2_trigflow_distill_wm_metaworld_mt50_256}
+      distill_wm_root: ${oc.env:DISTILL_WM_ROOT,../cosmos-predict2.5}
+      lightvae_pth: ${oc.env:LIGHTVAE_PTH,../checkpoints/lightvae_metaworld.safetensors}
+      lightx2v_root: ${oc.env:LIGHTX2V_ROOT,../LightX2V}
+      t5_emb_path: ${oc.env:METAWORLD_T5_EMB_PATH,../data/lerobot/metaworld_mt50/meta/t5_embeddings.pkl}
+      data_root: ${oc.env:METAWORLD_DATA_ROOT,../data/lerobot/metaworld_mt50}
+      image_size: ${oc.env:WM_IMAGE_SIZE,256}
+      fps: ${oc.env:METAWORLD_FPS,80.0}
+      action_dim: 4
+      max_delay: ${oc.env:WM_MAX_DELAY,6}
+      num_steps: ${oc.env:WM_NUM_STEPS,1}
+      use_batched_vae: ${oc.env:WM_USE_BATCHED_VAE,true}
+      device: ${oc.env:WM_DEVICE,cuda:0}
+      # General multi-task deployment profile. Keep T5-prefix K/V caching off:
+      # MetaWorld workers may alternate prompts between environments and tasks.
+      posttrain_acceleration:
+        enabled: true
+        compile_net: reduce-overhead
+        compile_fullgraph: true
+        compile_dynamic: false
+        compile_compatible_rmsnorm: true
+        compile_compatible_rope: true
+        precompute_rope_cos_sin: true
+        disable_sac: true
+        encode_conditional_prefix_only: true
+        decode_first_prediction_only: true
+        precompute_t5_prefix_kv: false
+        fixed_t5_prompt: null
+        single_step_fastpath: true
+        warmup_requests: 20
+        verify_fastpaths: true
+        strict_t5_embeddings: true
+        debug_timing: false
+
+algorithm:
+  normalize_advantages: true
+  kl_penalty: kl
+  group_size: 1
+  reward_coef: 1.0
+  rollout_epoch: 1
+  eval_rollout_epoch: 1
+  reward_type: chunk_level
+  logprob_type: chunk_level
+  entropy_type: token_level
+  update_epoch: 1
+  adv_type: gae
+  loss_type: actor_critic
+  loss_agg_func: "token-mean"
+  kl_beta: 0.0
+  entropy_bonus: 0
+  clip_ratio_high: 0.2
+  clip_ratio_low: 0.2
+  clip_ratio_c: 3.0
+  value_clip: 0.2
+  huber_delta: 10.0
+  gamma: 0.99
+  gae_lambda: 0.95
+  filter_rewards: false
+  rewards_lower_bound: 0.1
+  rewards_upper_bound: 0.9
+  sampling_params:
+    do_sample: true
+    temperature_train: 1.0
+    temperature_eval: 0.6
+    top_k: 50
+    top_p: 1.0
+    repetition_penalty: 1.0
+    add_BOS: false
+  length_params:
+    max_new_token: null
+    max_length: 1024
+    min_length: 1
+
+env:
+  group_name: "Wm4vlaEnvGroup"
+  train:
+    total_num_envs: 1
+  eval:
+    total_num_envs: 2
+    auto_reset: true
+    ignore_terminations: true
+    max_episode_steps: 100
+    max_steps_per_rollout_epoch: 100
+    group_size: 1
+    is_eval: true
+    use_fixed_reset_state_ids: true
+    video_cfg:
+      save_video: true
+      video_base_dir: ${runner.logger.log_path}/video/eval
+
+rollout:
+  group_name: "Wm4vlaRolloutGroup"
+  generation_backend: "huggingface"
+  recompute_logprobs: false
+  unnorm_key: metaworld_50
+  enable_offload: false
+  pipeline_stage_num: 1
+  model:
+    model_path: ${oc.env:ACTOR_MODEL_PATH,/path/to/model/RLinf-Pi05-MetaWorld-SFT}
+    precision: ${actor.model.precision}
+
+actor:
+  group_name: "ActorGroup"
+  training_backend: "fsdp"
+  micro_batch_size: 1
+  global_batch_size: 2
+  seed: 42
+  enable_offload: false
+  model:
+    model_path: ${oc.env:ACTOR_MODEL_PATH,/path/to/model/RLinf-Pi05-MetaWorld-SFT}
+    num_action_chunks: 5
+    action_dim: 4
+    add_value_head: true
+    openpi:
+      config_name: "pi05_metaworld"
+      num_images_in_input: 1
+      value_after_vlm: true
+  optim:
+    lr: 5.0e-6
+    value_lr: 1.0e-4
+    adam_beta1: 0.9
+    adam_beta2: 0.95
+    adam_eps: 1.0e-08
+    weight_decay: 0.01
+    clip_grad: 1.0
+    critic_warmup_steps: 0
+    total_training_steps: ${runner.max_epochs}
+    lr_warmup_steps: -1
+    lr_scheduler: "cosine"
+    num_cycles: 0.5
+  fsdp_config:
+    strategy: "fsdp"
+    sharding_strategy: "no_shard"
+    gradient_checkpointing: false
+    mixed_precision:
+      param_dtype: ${actor.model.precision}
+      reduce_dtype: ${actor.model.precision}
+      buffer_dtype: ${actor.model.precision}
+
+reward:
+  use_reward_model: false
+
+critic:
+  use_critic_model: false

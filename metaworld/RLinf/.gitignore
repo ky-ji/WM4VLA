@@ -1,0 +1,27 @@
+__pycache__
+.vscode
+*.log
+*.idx
+*.npy
+*.txt
+!requirements/**
+!docs/*
+*.DS_Store
+*.out
+build
+docs/build
+dist
+logs/*
+outputs/*
+*.so
+.venv
+.docs-venv
+uv.lock
+!/uv.lock
+rlinf/envs/maniskill/assets
+PKG-INFO
+*.egg-info/
+
+# Keep the RLinf source package visible even when parent ignores data dirs.
+!rlinf/data/
+!rlinf/data/**

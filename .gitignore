@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments (intentionally avoid bare env/ or venv/ so RLinf source packages stay tracked)
+.venv/
+.venv.nosync/
+
+# Experiment outputs, logs, and checkpoints
+outputs/
+eval_logs/
+logs-*/
+wandb/
+*.log
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.pkl
+
+# Local datasets and caches
+data/
+checkpoints/
+.cache/
+
+# OS and editor artifacts
+.DS_Store
+._*
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
