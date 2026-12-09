@@ -1,0 +1,37 @@
+<svg width="420" height="420" viewBox="0 0 420 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="wm_p1" d="M 25.26 169.85 A 40.57 40.57 0 0 1 77.76 131.05 L 218.20 174.24 A 40.57 40.57 0 0 1 246.32 219.51 L 223.37 361.13 A 40.57 40.57 0 0 1 166.55 391.59 L 49.14 338.28 A 40.57 40.57 0 0 1 25.34 301.36 Z"/>
+    <path id="wm_p2" d="M 105.27 119.69 A 44.76 44.76 0 0 1 165.80 79.43 L 290.52 126.52 A 44.76 44.76 0 0 1 319.44 170.00 L 314.73 300.31 A 44.76 44.76 0 0 1 254.20 340.57 L 129.48 293.48 A 44.76 44.76 0 0 1 100.56 250.00 Z"/>
+    <path id="wm_p3" d="M 196.63 58.87 A 40.57 40.57 0 0 1 253.45 28.41 L 370.86 81.72 A 40.57 40.57 0 0 1 394.66 118.64 L 394.74 250.15 A 40.57 40.57 0 0 1 342.24 288.95 L 201.80 245.76 A 40.57 40.57 0 0 1 173.68 200.49 Z"/>
+    <clipPath id="wm_c1"><use href="#wm_p1"/></clipPath>
+    <clipPath id="wm_c2"><use href="#wm_p2"/></clipPath>
+    <linearGradient id="wm_g1" x1="40" y1="360" x2="220" y2="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C4DCEF"/><stop offset="100%" stop-color="#AED0EA"/>
+    </linearGradient>
+    <linearGradient id="wm_g2" x1="115" y1="310" x2="305" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#78B0D6"/><stop offset="100%" stop-color="#609BC5"/>
+    </linearGradient>
+    <linearGradient id="wm_g3" x1="195" y1="260" x2="385" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2B6CA8"/><stop offset="100%" stop-color="#1C5994"/>
+    </linearGradient>
+    <linearGradient id="wm_g12" x1="115" y1="285" x2="225" y2="175" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4986B5"/><stop offset="100%" stop-color="#3874A3"/>
+    </linearGradient>
+    <linearGradient id="wm_g23" x1="195" y1="235" x2="305" y2="125" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#15467A"/><stop offset="100%" stop-color="#0D3561"/>
+    </linearGradient>
+    <linearGradient id="wm_gc" x1="175" y1="245" x2="245" y2="175" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0F7FD"/><stop offset="100%" stop-color="#D5EAF8"/>
+    </linearGradient>
+  </defs>
+  <g id="WM4VLA / Horizon Blue Crystal">
+    <use href="#wm_p1" fill="url(#wm_g1)"/>
+    <use href="#wm_p2" fill="url(#wm_g2)"/>
+    <use href="#wm_p3" fill="url(#wm_g3)"/>
+    <use href="#wm_p2" clip-path="url(#wm_c1)" fill="url(#wm_g12)"/>
+    <use href="#wm_p3" clip-path="url(#wm_c2)" fill="url(#wm_g23)"/>
+    <g clip-path="url(#wm_c1)">
+      <use href="#wm_p3" clip-path="url(#wm_c2)" fill="url(#wm_gc)"/>
+    </g>
+  </g>
+</svg>

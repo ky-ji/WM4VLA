@@ -1,7 +1,12 @@
 <div align="center">
 
-<h1>&#127757; WM4VLA</h1>
-<h3>Real-Time VLAs with World Model Foresight</h3>
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/banner_dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/banner_light.svg">
+    <img src="assets/banner_light.svg" alt="WM4VLA: Real-Time VLAs with World Model Foresight" width="580">
+  </picture>
+</p>
 
 <p>
   <strong>Accelerate visual world models from 4.18 s to 31.3 ms (133.5&times;) on a single RTX 4090<br>
