@@ -14,6 +14,7 @@
 </p>
 
 <p>
+  <a href="https://huggingface.co/Kerwin0001/WM4VLA"><img src="https://img.shields.io/badge/Checkpoints-Hugging_Face-F59E0B?style=for-the-badge&logo=huggingface&logoColor=white" alt="Hugging Face Checkpoints"></a>
   <a href="#world-model-acceleration-on-one-nvidia-rtx-4090"><img src="https://img.shields.io/badge/RTX_4090_Latency-31.3_ms_(133.5x)-1D4ED8?style=for-the-badge" alt="RTX 4090 Latency 31.3 ms"></a>
   <a href="#meta-world-mt50-success-rate"><img src="https://img.shields.io/badge/Real--Time_VLA-SOTA_vs._RTC_%26_VLASH-15803D?style=for-the-badge" alt="SOTA Real-Time VLA"></a>
   <a href="#citation"><img src="https://img.shields.io/badge/AAAI-2027-4338CA?style=for-the-badge" alt="AAAI 2027"></a>
@@ -23,6 +24,7 @@
 <p>
   <a href="#what-this-repository-provides">Features</a> &nbsp;&bull;&nbsp;
   <a href="#method--acceleration-architecture">Method</a> &nbsp;&bull;&nbsp;
+  <a href="#model-zoo">Model Zoo</a> &nbsp;&bull;&nbsp;
   <a href="#quick-start">Quick Start</a> &nbsp;&bull;&nbsp;
   <a href="#benchmarks">Benchmarks</a> &nbsp;&bull;&nbsp;
   <a href="#repository-structure">Structure</a> &nbsp;&bull;&nbsp;
@@ -129,6 +131,30 @@ Asynchronous action chunking hides VLA latency by overlapping inference with rob
 
 ---
 
+## Model Zoo
+
+Official SHA-256 verified Meta-World MT50 checkpoints (Cosmos-Predict2.5-2B core suite and DreamDojo transfer suite) are hosted on Hugging Face at [**`Kerwin0001/WM4VLA`**](https://huggingface.co/Kerwin0001/WM4VLA):
+
+| Suite | Component | Path in [`Kerwin0001/WM4VLA`](https://huggingface.co/Kerwin0001/WM4VLA) | Size | Paper Result |
+| :--- | :--- | :--- | :---: | :--- |
+| **Cosmos Core** | LightVAE Tokenizer (`step 10k`) | `metaworld/lightvae/lightvae_step_0010000.safetensors` | 16 MB | Shared tokenizer (Table 1, 2, 4 & DreamDojo) |
+| | Cosmos-Predict2.5-2B Student (1-step DMD2) | `metaworld/cosmos_predict2_5_2b_dmd2_1step/model_ema_bf16.pt` | 3.8 GB | **31.3 ms** on 1&times; RTX 4090 (Table 1 & 2 WM) |
+| | Meta-World T5 Task Embeddings | `metaworld/cosmos_predict2_5_2b_dmd2_1step/t5_embeddings.pkl` | 50 MB | Conditioning embeddings for Cosmos inference |
+| | Base &pi;<sub>0.5</sub> SFT Policy (`30k`) + `norm_stats` | `metaworld/pi05_base_sft_30k/full_weights.pt` | 8.0 GB | Table 1 frozen `WM4VLA` (**55.91%** avg) |
+| | &pi;<sub>0.5</sub> `WM4VLA+` Policy (`30k`) + `norm_stats` | `metaworld/pi05_wm4vla_plus_cosmos_30k/full_weights.pt` | 8.0 GB | Table 2 adapted `WM4VLA+` (**63.16%** avg) |
+| **DreamDojo** | DreamDojo-2B Teacher (`20k`) | `metaworld/dreamdojo_2b_teacher_20k/model_ema_bf16.pt` | 4.0 GB | Multi-horizon teacher (`h=1..6`) |
+| | DreamDojo-2B Student (1-step DMD2) + CR1 Emb | `metaworld/dreamdojo_2b_dmd2_1step/model_ema_bf16.pt` | 4.1 GB | Frozen `WM4VLA` (**58.43%** avg) |
+| | &pi;<sub>0.5</sub> `WM4VLA+` Policy (`15k`, `gbs=64`) + `norm_stats` | `metaworld/pi05_wm4vla_plus_dreamdojo_15k/full_weights.pt` | 8.0 GB | Adapted `WM4VLA+` (**62.78%** avg) |
+
+```bash
+# Download the full Meta-World + DreamDojo suite (~36 GB)
+huggingface-cli download Kerwin0001/WM4VLA --local-dir ./metaworld/checkpoints/wm4vla_hf
+```
+
+See the [Model Card](https://huggingface.co/Kerwin0001/WM4VLA) and [`metaworld/README.md`](metaworld/README.md#official-wm4vla-checkpoints-hugging-face) for selective downloads, SHA-256 verification, and upstream license terms.
+
+---
+
 ## Quick Start
 
 > [!TIP]
@@ -225,7 +251,7 @@ Difficulty-balanced macro average (%) across all 50 tasks (10 trials per task ov
 | **Adapted VLA** | Training-Time RTC | 56.77 | 53.88 | 52.37 | 48.40 |
 | | VLASH | 47.99 | 51.95 | 53.36 | 48.38 |
 | | REMAC | 59.55 | 58.02 | 54.60 | 50.78 |
-| | **WM4VLA+ (Ours)** | **67.07** | **65.65** | **60.99** | **58.95** |
+| | **WM4VLA+ (Ours)** | **67.06** | **65.65** | **60.99** | **58.95** |
 
 <details>
 <summary><strong>&#128202; Kinetix 12-Environment Curves, DreamDojo Transfer, and GR00T-N1.6 Generalization</strong></summary>

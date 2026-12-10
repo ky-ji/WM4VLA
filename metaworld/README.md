@@ -17,7 +17,30 @@ Because `cosmos-predict2.5` (PyTorch / TransformerEngine / Cosmos stack) and `RL
 1. **World model environment** (`metaworld/cosmos-predict2.5/.venv`): follow [cosmos-predict2.5/README.md](cosmos-predict2.5/README.md) and install LightX2V dependencies from [LightX2V/requirements.txt](LightX2V/requirements.txt).
 2. **Policy and simulation environment** (`metaworld/RLinf/.venv`): follow [RLinf/README.md](RLinf/README.md) with Meta-World and OpenPI support (and optional Isaac-GR00T support for Section 7).
 
-### Datasets and Pretrained Weights
+### Official WM4VLA Checkpoints (Hugging Face)
+
+If you want to benchmark the 31.3 ms world model or reproduce the Meta-World MT50 evaluation tables directly without retraining from scratch, download the verified checkpoints from [**`Kerwin0001/WM4VLA`**](https://huggingface.co/Kerwin0001/WM4VLA):
+
+| Artifact | Path in [`Kerwin0001/WM4VLA`](https://huggingface.co/Kerwin0001/WM4VLA) | Size | Used For |
+| :--- | :--- | :---: | :--- |
+| Meta-World LightVAE (`step 10k`) | `metaworld/lightvae/lightvae_step_0010000.safetensors` | 16 MB | `LIGHTVAE_PTH` (Cosmos & DreamDojo) |
+| Cosmos-Predict2.5-2B 1-step Student | `metaworld/cosmos_predict2_5_2b_dmd2_1step/model_ema_bf16.pt` | 3.8 GB | `WM_CHECKPOINT_PATH` (Table 1, 2, 4) |
+| Meta-World T5 Task Embeddings | `metaworld/cosmos_predict2_5_2b_dmd2_1step/t5_embeddings.pkl` | 50 MB | `METAWORLD_T5_EMB_PATH` |
+| Base $\pi_{0.5}$ Meta-World SFT (`30k`) | `metaworld/pi05_base_sft_30k/full_weights.pt` | 8.0 GB | `OPENPI_CKPT` for Table 1 & DreamDojo frozen `WM4VLA` |
+| $\pi_{0.5}$ `WM4VLA+` (`30k`, Cosmos) | `metaworld/pi05_wm4vla_plus_cosmos_30k/full_weights.pt` | 8.0 GB | `OPENPI_CKPT` for Table 2 `WM4VLA+` |
+| DreamDojo-2B Teacher (`20k`) | `metaworld/dreamdojo_2b_teacher_20k/model_ema_bf16.pt` | 4.0 GB | `WM4VLA_DREAMDOJO_TEACHER_CKPT` |
+| DreamDojo-2B 1-step Student | `metaworld/dreamdojo_2b_dmd2_1step/model_ema_bf16.pt` | 4.0 GB | `WM_CHECKPOINT_PATH` (`WM_BACKEND=dreamdojo`) |
+| DreamDojo CR1 Empty Text Embedding | `metaworld/dreamdojo_2b_dmd2_1step/cr1_empty_string_text_embeddings.pt` | 98 MB | `DREAMDOJO_CR1_EMB_PATH` |
+| $\pi_{0.5}$ `WM4VLA+` (`15k`, DreamDojo) | `metaworld/pi05_wm4vla_plus_dreamdojo_15k/full_weights.pt` | 8.0 GB | `OPENPI_CKPT` for DreamDojo `WM4VLA+` |
+
+Each released $\pi_{0.5}$ directory bundles `lerobot/metaworld_mt50/norm_stats.json`, so you can pass that same directory as `NORM_STATS_DIR`. To download the full suite (~36 GB) and verify checksums:
+
+```bash
+huggingface-cli download Kerwin0001/WM4VLA --local-dir metaworld/checkpoints/wm4vla_hf
+cd metaworld/checkpoints/wm4vla_hf && sha256sum --ignore-missing -c SHA256SUMS.txt
+```
+
+### Upstream Datasets and Base Weights (for Training from Scratch)
 
 Place downloaded datasets under `metaworld/data/lerobot/metaworld_mt50` (matching LeRobot cache layout `HF_LEROBOT_HOME=metaworld/data` for `repo_id="lerobot/metaworld_mt50"`) and pretrained checkpoints under `metaworld/checkpoints/`:
 
