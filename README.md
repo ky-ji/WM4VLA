@@ -15,6 +15,7 @@
 
 <p>
   <a href="https://wm4vla.github.io/"><img src="https://img.shields.io/badge/Project_Page-wm4vla.github.io-0EA5E9?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Project Page"></a>
+  <a href="https://arxiv.org/pdf/2612.17132"><img src="https://img.shields.io/badge/arXiv-2612.17132-B31B1B?style=for-the-badge&logo=arxiv&logoColor=white" alt="arXiv Paper"></a>
   <a href="https://huggingface.co/Kerwin0001/WM4VLA"><img src="https://img.shields.io/badge/Checkpoints-Hugging_Face-F59E0B?style=for-the-badge&logo=huggingface&logoColor=white" alt="Hugging Face Checkpoints"></a>
   <a href="#citation"><img src="https://img.shields.io/badge/AAAI-2027-4338CA?style=for-the-badge" alt="AAAI 2027"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-334155?style=for-the-badge" alt="Apache 2.0 License"></a>
